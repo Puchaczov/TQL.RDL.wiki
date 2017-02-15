@@ -11,6 +11,35 @@ As it was intended to looks like! I designed it becouse I recognize that the des
 Syntax of this language is very simple and consists of few basic parts. Let's see it below:</br>
 `repeat every [numeric partOfDate]s | [partOfDate] where [condition | [operator condition]] start at [start_date] stop at [stop_date]`. All part of language will be described to let you know how to construct your own queries.
 
+###Reserved words
+
+<table>
+<tbody>
+<tr>
+<td>repeat</td>
+<td>every</td>
+<td>where</td>
+<td>and</td>
+<td>or</td>
+<td>not</td>
+<td>is</td>
+<td>in</td>
+<td>not in</td>
+</tr>
+<tr>
+<td>start at</td>
+<td>stop at</td>
+<td>not</td>
+<td>case</td>
+<td>when</td>
+<td>then</td>
+<td>else</td>
+<td>esac</td>
+<td>between</td>
+</tr>
+</tbody>
+</table>
+
 ###Repeat at
 Allows to chose resolution of time pattern. Becouse you don't always want to move on the timeline by adding the smallest fraction of time, you can chose from supported fractions as **seconds, minutes, hours, days, months, years**. Each of the resolution can be also modified by adding numeric before fraction so 5 seconds mean 0, 5, 10 and so on...
 ###Where
