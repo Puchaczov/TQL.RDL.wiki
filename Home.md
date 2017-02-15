@@ -1,4 +1,4 @@
-#Language Reference Book
+#User reference book
 This small book presents language to express complex time patterns. If you require to do some repetitive tasks with some specific time dependencies, it's good to look here and find if it can be usable for you. This language had been created by author becouse more serious scheduling tasks can't be handled by CRON based tools directly. Instead there are many 'workarounds' like splitting expressions or coupling time pattern processing with task. Constantly repetitive questions about creating such unprocessable by standard tools expressions make author to build the tool that will resolve this problem. It doesn't mean that CRON - based tools are useless from now, this language can be potentially perfect complementary. Even more, as author intuits - you could translate every cron expression to equivalent expression but it won't work the opposite dirrection. So as author, I would like to invite you to look around what this language can bring to you, what kind of problems it can solve. Maybe even you will use it some day!
 
 ##What kind of problem can be solved 
@@ -55,25 +55,140 @@ which determine if some `expression` is greater or equal of `expression_min` and
 ####Functions support
 It wouldn't be so usefull to define such patterns without possibility to get some frations from date and use it in some way. That's why it is possible to use some default functions that extracts some values from reference time. In a way you can call it, you will fast catch it that mixing them with operators is pretty valid and desirable to achieve required effect. This methods should cover most of user requirements but if he's hungry enough, there is possibility to register it's own function. Let's enumerate them all then!
 
-* `IsLastDayOfMonth`
-* `IsDayOfWeek`
-* `IsEven`
-* `IsOdd`
-* `Now`
-* `UtcNow`
-* `GetDay`
-* `GetMonth`
-* `GetYear`
-* `GetSecond`
-* `GetMinute`
-* `GetHour`
-* `GetWeekOfMonth`
-* `GetDayOfYear`
-* `GetDayOfWeek`
-* `IsWorkingDay`
+* `bool IsLastDayOfMonth()`
+
+> Determine if the reference time is setted to last day of month.
+
+* `bool IsDayOfWeek(long dayOfWeek)`
+
+> Determine if the reference time is setted to apropiate day of week.
+
+* `bool IsEven(long number)`
+
+> Determine if passed number is even.
+
+* `bool IsOdd(long number)`
+
+> Determine if passed number is odd.
+
+* `DateTimeOffset Now()`
+
+> Gets current time.
+
+* `DateTimeOffset UtcNow()`
+
+> Gets current UTC time.
+
+* `long GetDay()`
+
+> Gets reference time day.
+
+* `long GetMonth()`
+
+> Gets reference time month.
+
+* `long GetYear()`
+
+> Gets reference time year.
+
+* `long GetSecond()`
+
+> Gets reference time seconds.
+
+* `long GetMinute()`
+
+> Gets reference time minute.
+
+* `long GetHour()`
+
+> Gets reference time hour.
+
+* `long GetWeekOfMonth(string type)`
+
+> Gets reference time week of month. Allowed types to use are **simple** and **calculated**. For further explanation, looks [here](https://raw.githubusercontent.com/Puchaczov/TQL.RDL/master/TQL.RDL/TQL.RDL.Evaluator/Helpers/DateTimeOffsetHelper.cs).
+
+* `long GetDayOfYear()`
+
+> Gets reference time day of year.
+
+* `long GetDayOfWeek()`
+
+> Gets reference time day of week.
+
+* `bool IsWorkingDay()`
+
+> Determine if reference time day is working day (monday to friday).
 
 ##Working with library
+
 Becouse this language is not standalone executable, you will need to look how to execute the query or construct the request to get the evaluator. As I point you, this library operates on principle requests. It works that way becouse I recognized that It's not obvious what kind evaluation user would want to receive. One person would like to evaluate script it to date's (so execute it), other would want to transpile it to another languate. I just wouldn't want to limit users to build their own evaluators.
 
 ###Instantiating evaluator
+
+As pointed earlier, to instantiate evaluator, you will need construct specific request. After that, there needs to be instantiated converter of type `RdlTimeline<TMethodAggregator>`. Let's see and describe what kind of parameters will both needs
+
+        /// <summary>
+        ///     Allow user to instantiate properly configured request.
+        /// </summary>
+        /// <param name="query">User defined query.</param>
+        /// <param name="source">Source timezone in which query will be evaluated</param>
+        /// <param name="target">Target timezone in which evaluated date will be returned to user.</param>
+        /// <param name="debuggable">Should query be debuggable?</param>
+        /// <param name="formats">Default formats of date in typed query</param>
+        public ConvertionRequest(string query, TimeZoneInfo source, TimeZoneInfo target, bool debuggable = false,
+            string[] formats = null)
+
+        /// <summary>
+        ///     Instantiate to evaluator converter.
+        /// </summary>
+        /// <param name="throwOnError">Allow errors to be aggregated or rethrowed immediatelly</param>
+        public RdlTimeline(bool throwOnError = false)
+
+after that, let's examine how some internal helper method instantiate request and return response
+
+        public static ConvertionResponse<IFireTimeEvaluator> Convert<TMethodsAggregator>(string query)
+            where TMethodsAggregator : new()
+        {
+            var request
+                = new ConvertionRequest<TMethodsAggregator>(query, TimeZoneInfo.Local, TimeZoneInfo.Local, false, new[]
+                {
+                    "dd/M/yyyy H:m:s",
+                    "dd/M/yyyy h:m:s tt",
+                    "dd.M.yyyy H:m:s",
+                    "dd.M.yyyy h:m:s tt",
+                    "yyyy-mm.dd HH:mm:ss",
+                    "yyyy/mm/dd H:m:s",
+                    "dd.M.yyyy"
+                });
+
+            var timeline = new RdlTimeline<TMethodsAggregator>(false);
+
+            return timeline.Convert(request);
+        }
+
+this is, how you will instantiate your evaluator. Your response already contains evaluator you only need to use. However, before you can use it, you must checks if your convertion request doesn't fail. Don't worry, it is not http request so you wouldn't get for example timeout exception. All scripting errors (parse errors, query validation errors) are aggregated in response object. So to find it out, only what you need is to check in `IReadOnlyCollection<VisitationMessage> Messages { get; }` property. If any of the produced message has setted property `MessageLevel Level { get; }` to `MessageLevel.Error`, your evaluator won't be instantiated and property `IFireTimeEvaluator Output { get; }` will be null.
+
+###Working with evaluator
+
+It is fairly simply, evaluator will produce output until your query exceed the maximum boundary of your query (define by stop at clause) or your reach the max limit allowed to query (01.01.2100 00:00:00). Below is the api.
  
+* `DateTimeOffset? NextFire()`
+
+> Gets the next evaluated occurence.
+
+* `bool IsSatisfiedBy(DateTimeOffset datetime)`
+
+> Determine if passed DateTimeOffset fits the where clause.
+
+And that's all, at least from user perspective!
+
+###Some important tips
+
+* Avoid excessive usage of functions with dynamically calculated parameter.
+
+> In general, function calls are cached (but there are limitiations!). Becouse of how sliding on the timeline works, you won't need to call twice or more the same function. For example `where GetDay() in (11,12) and GetDay() in (20,21)` won't call `GetDay` twice. However if you would define your function `MyFunction(int myArg)` and call it twice with args `MyFunction(2 + 3)` and nextly `MyFunction(3 + 2)` there is no any mechanism that will recognize this function has the same value in parameter and can be cached. To see how cache mechanism works, see cache descitpion.
+
+* How cached function call works
+
+> Caching function calls is **compile** time feature. It merely checks how many times function call with specific arguments occur and if occurs at least twice, it will change first call to call & store. Then each next calls (with parts of code that loads parameters) will be generated as load from memory. With such approach there is such problem that it should traverse the parameters to determine if it's arguments are the same between function calls. There is not such mechanism right now.
+
