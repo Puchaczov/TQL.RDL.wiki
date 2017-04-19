@@ -45,7 +45,7 @@ Allows to chose resolution of time pattern. Becouse you don't always want to mov
 ###Where
 Where clause is the most complex part of the query that allows you express your time pattern. It checks if reference time fits the conditions. Don't be sad if you don't know what reference time is, it will be described a little bit further.
 
-> ** You should know: **
+> You should know:
 > Basic operators that logically separate your conditions are `and`, `or`.  
 > Arithmetical operators are valid and usable in query. There are `+`,`-`,`*`,`/`,`%` arithmetic operators.
 > Logical operators are valid and usable in query. There are `>`,`>=`,`<`,`<=`,`=`,`not`,`is`,`is not`.
@@ -147,6 +147,10 @@ It wouldn't be so usefull to define such patterns without possibility to get som
 * `bool IsWorkingDay()`
 
 > Determine if reference time day is working day (monday to friday).
+
+* `bool EveryNth(int value, string partOfDate)`
+
+> Determine if last fire occured at least N [part of datetime] ago. Part of datetime can be "second", "minute", "hour" or "day".
 
 ## Working with library
 
