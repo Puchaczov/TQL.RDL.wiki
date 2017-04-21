@@ -212,6 +212,53 @@ It is fairly simply, evaluator will produce output until your query exceed the m
 
 > Determine if passed DateTimeOffset fits the where clause.
 
+### Registering custom functions
+
+It is sometimes necessary to provide custom way of doing some calculations on timeline or checks additional conditions in a way never provided by standard methods. For such requirements, it is possible to bind user defined functions with currently processed timeline. There are few constraints that have to considered. I will enumerate them now
+
+* Created class must inherit from `TQL.RDL.Converter.DefaultMethodsAggregator`
+
+* Created class cannot have non-default constructor.
+
+* Each method you would like to bind, must be public and annotated by `BindableMethod` attribute.
+
+* Your method must return `bool`, `short`, `int`, `long` or `DateTimeOffset`. Methods that returns null value are not allowed.
+
+* `Inject*` arguments attributes must be placed before any other arguments. **Injected parameters cannot be mixed with non injected parameters**
+
+> Bad: int DoSomething([InjectReferenceTime] DateTimeOffset param1, int arg, [InjectLastFireTime] DateTimeOffset? param3)
+
+> Good: int DoSomething([InjectReferenceTime] DateTimeOffset param1, [InjectLastFireTime] DateTimeOffset? param2, int arg)
+
+Finally, after see constraints, let's show how to bind custom function. Firstly define custom class
+
+    class CustomMethodsAggregator : DefaultMethodsAggregator
+    {
+        [BindableMethod]
+        public bool MyFirstFilter([InjectReferenceTime] DateTimeOffset referenceTime){
+            return true;
+        }
+    }
+
+after that instantiate evaluator like you would normally do
+
+    var request
+       = new ConvertionRequest<CustomMethodsAggregator>(query, timezone, timezone, false, new[]
+       {
+           "dd/M/yyyy H:m:s",
+           "dd/M/yyyy h:m:s tt",
+           "dd.M.yyyy H:m:s",
+           "dd.M.yyyy h:m:s tt",
+           "yyyy-mm.dd HH:mm:ss",
+           "yyyy/mm/dd H:m:s",
+           "dd.M.yyyy"
+       });
+    var timeline = new RdlTimeline<CustomMethodsAggregator>(false);
+    var response = timeline.Convert(request);
+    return response;
+
+[For more details, open this tests.](https://github.com/Puchaczov/TQL.RDL/blob/master/TQL.RDL/TQL.RDL.Converter.Tests/RegisterAndCallCustomFunctionTests.cs)
+
 And that's all, at least from user perspective!
 
 ### Examples
@@ -222,7 +269,7 @@ You can find examples here: [evaluator tests](https://github.com/Puchaczov/TQL.R
 
 * Avoid excessive usage of functions with dynamically calculated parameter.
 
-> In general, function calls are cached (but there are limitiations!). Becouse of how sliding on the timeline works, you won't need to call twice or more the same function. For example `where GetDay() in (11,12) and GetDay() in (20,21)` won't call `GetDay` twice. However if you would define your function `MyFunction(int myArg)` and call it twice with args `MyFunction(2 + 3)` and nextly `MyFunction(3 + 2)` there is no any mechanism that will recognize this function has the same value in parameter and can be cached. To see how cache mechanism works, see cache descitpion.
+> In general, function calls are cached (but there are limitiations!). Becouse of how sliding on the timeline works, it is not necessary to call twice or more the same function. For example `where GetDay() in (11,12) and GetDay() in (20,21)` won't call `GetDay` twice. However if you would define your function `MyFunction(int myArg)` and call it twice with args `MyFunction(2 + 3)` and nextly `MyFunction(3 + 2)` there is no any mechanism that will recognize this function has the same value in parameter and can be cached. To see how cache mechanism works, see cache descitpion.
 
 * How cached function call works
 
